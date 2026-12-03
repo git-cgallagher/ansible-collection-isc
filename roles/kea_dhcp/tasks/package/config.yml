@@ -10,4 +10,8 @@
   loop: "{{ kea_dhcp__daemons }}"
   loop_control:
     loop_var: kea_dhcp__daemon
+  # A config holding a database password or TSIG secret shows no --diff; the
+  # others keep the run's diff setting (omit = inherit). Not no_log, which would
+  # also hide the `kea -t` error.
+  diff: "{{ false if kea_dhcp__config[kea_dhcp__daemon] | to_json is search(kea_dhcp__secret_key_re) else omit }}"
   notify: "Restart Kea {{ kea_dhcp__daemon }}"

@@ -136,7 +136,7 @@ For each daemon (`dhcp4`, `dhcp6`, `ddns`, and `ctrl_agent` on 2.6), the role bu
 
    Then `kea_dhcp_<family>_hooks_libraries` and any `hooks-libraries` from your settings. Give bare library names. On 3.x they stay bare, because Kea refuses paths outside its hooks directory. On 2.6 the role prefixes the hooks directory, which it reads from `kea-dhcp4 -W`.
 
-Each config file is validated with `kea-<daemon> -t` before it is installed (`kea_dhcp_validate_config`).
+Each config file is validated with `kea-<daemon> -t` before it is installed (`kea_dhcp_validate_config`). A config that holds a database `password` or a TSIG `secret` is written without a `--diff`, so the value stays out of the output; the others keep their diff. Vault those values anyway.
 
 ### Version dialects handled for you
 

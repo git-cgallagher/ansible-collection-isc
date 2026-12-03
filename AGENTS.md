@@ -86,9 +86,14 @@ symlink: ansible-test's `symlinks` check rejects it, and the old
 **Argument specs.** Every role has `meta/argument_specs.yml`, and ansible-core
 validates it when the role starts. A new or renamed variable in
 `defaults/main.yml` needs a matching option there, with a type and
-description; secrets need `no_log: true`. The `argument-specs` workflow
-(`tests/argument_specs/check.py`) fails a PR that forgets. Variables starting
-with `_` or containing `__` are internal and exempt.
+description; a secret needs `no_log: true`. Never put `no_log` on a whole
+`dict` or `list`: ansible-core 2.22 then masks every string and number inside
+it (see Gotchas). Mark only the secret sub-option under `options:`, as
+`bind9_tsig_keys.secret` does. For a free-form dict, keep the secret out of the
+output of the task that uses it, as `kea_dhcp`'s config tasks do. The
+`argument-specs` workflow (`tests/argument_specs/check.py`) fails a PR that
+breaks either rule, sub-options included. Variables starting with `_` or
+containing `__` are internal and exempt.
 
 ## Releasing (automated: every merge to main is released)
 
@@ -254,6 +259,19 @@ git_cgallagher.isc 1.0.0 was published this way on 2026-10-27.
   other jobs would have moved to 2.22 the day it shipped. When a new minor ships, raise the cap and
   extend the sanity and argument-specs matrices in one PR; Dependabot bumps the tool pins monthly
   but ignores ansible-core. `release.yml` and `argument-specs.yml` install their own ansible-core.
+- **ansible-core 2.22 masks every `no_log` value a role's spec validates, for the rest of the run**
+  (learned 2026-12-03, fixed in 2.2.5). `ArgumentSpecValidator.validate()` registers each one as a
+  secret (ansible/ansible#87457), and a role runs it when it starts. Masking (`$REDACTED$`) has no
+  minimum length or word boundary, and it reaches task names, messages and the PLAY RECAP. 2.2.4's
+  whole-dict `no_log` options made 2.22 hide host names, `memfile`, and every `20` (in `2026` too).
+  2.21 and older masked nothing from the spec. Hence the argument-spec rule above. It's also why a
+  secret's default should be empty: `stork_server_admin_bootstrap_password` defaults to `admin`, so
+  2.22 still masks `admin` in every `stork_server` run (isc issue #40).
+- **To hide a task's diff only sometimes, template `diff` to `false` or `omit`:**
+  `diff: "{{ false if <secret> else omit }}"`. A keyword that templates to `omit` inherits the run's
+  setting (`--diff` or a play's `diff: true`), per loop item, on 2.18 to 2.22. `diff: true` would
+  force a diff without `--diff`, and `ansible_diff_mode` only reflects the command line. `no_log`
+  would also hide the `kea -t` error in `validate:`.
 - **GSS-TSIG / AD (learned 2026-10-28):**
   - The AD account's **UPN must equal Kea's client principal**: AD only issues TGTs to UPNs. `ktpass -mapuser` does it on Windows; Samba needs `ldbmodify` (`ldb-tools`). The symptom is `GSS_TSIG_NEW_KEY_SETUP_FAILED ... bad client credentials`, and `kinit -k -t <keytab> <principal>` gives a one-line diagnosis.
   - `client-keytab` alone is enough; no credentials cache is needed.

@@ -137,7 +137,6 @@ argument_specs:
         type: list
         description: 'Files to install on the host or mount into pods: {dest, content|src, mode, owner, group}.'
         elements: dict
-        no_log: true
       kea_dhcp_interfaces:
         type: list
         description: Interfaces to serve on (required unless Kubernetes service mode). ["*"] = all.
@@ -159,24 +158,19 @@ argument_specs:
       kea_dhcp_lease_database:
         type: dict
         description: Kea lease-database object (memfile, mysql, postgresql), passed through.
-        no_log: true
       kea_dhcp_dhcp4_lease_database:
         type: dict
         description: DHCPv4 lease-database (defaults to kea_dhcp_lease_database).
-        no_log: true
       kea_dhcp_dhcp6_lease_database:
         type: dict
         description: DHCPv6 lease-database (defaults to kea_dhcp_lease_database).
-        no_log: true
       kea_dhcp_hosts_databases:
         type: list
         description: Kea hosts-databases list.
         elements: dict
-        no_log: true
       kea_dhcp_config_backend:
         type: dict
         description: 'Configuration backend: enabled, server_tag, config_databases, fetch_wait_time.'
-        no_log: true
       kea_dhcp_db_schema_manage:
         type: bool
         description: Initialise SQL schemas with kea-admin (once per play).
@@ -202,7 +196,6 @@ argument_specs:
         type: list
         description: 'Basic-auth clients: {user, password}. Passwords are written to files.'
         elements: dict
-        no_log: true
       kea_dhcp_api_auth_realm:
         type: str
         description: Basic-auth realm.
@@ -272,7 +265,6 @@ argument_specs:
           DNS integration settings merged over the preset: domain, servers [{name, ip, port}], forward_zones,
           reverse_zones, dhcp_ddns_params; GSS-TSIG: realm, client_principal, keytab_src, keytab_path, kdcs,
           krb5_conf_path, gss, install_krb5_tools; rfc2136: tsig_key {name, secret, algorithm}.
-        no_log: true
       kea_dhcp_dhcp4_settings:
         type: dict
         description: Kea Dhcp4 keys deep-merged over the computed config.

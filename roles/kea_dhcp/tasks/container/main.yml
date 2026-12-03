@@ -138,6 +138,8 @@
   loop: "{{ kea_dhcp__daemons }}"
   loop_control:
     loop_var: kea_dhcp__daemon
+  # As in package mode: no --diff for a config holding a password or secret.
+  diff: "{{ false if kea_dhcp__config[kea_dhcp__daemon] | to_json is search(kea_dhcp__secret_key_re) else omit }}"
   notify: "Restart Kea {{ kea_dhcp__daemon }}"
 
 - name: Install the systemd units

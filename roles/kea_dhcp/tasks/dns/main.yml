@@ -30,6 +30,8 @@
       {{ kea_dhcp__dns_preset
          | combine(kea_dhcp__dns_derived)
          | combine(kea_dhcp__dns_user, recursive=true) }}
+  # -v would print an rfc2136 tsig_key.secret.
+  no_log: "{{ kea_dhcp_dns | to_json is search(kea_dhcp__secret_key_re) }}"
 
 - name: Assert the DNS integration is complete
   when: kea_dhcp__dns.mode != 'none'
