@@ -1,5 +1,43 @@
 # Changelog
 
+## 2.2.5 — 2026-12-03
+
+Fix for ansible-core 2.22, which masked ordinary values in the output of
+`kea_dhcp` and `bind9` runs.
+
+- **Fix: nine `dict` and `list` options were `no_log` as a whole.** In 2.22,
+  validating a role's arguments registers every `no_log` value as a secret
+  ([ansible/ansible#87457](https://github.com/ansible/ansible/pull/87457)).
+  2.22 then prints it as `$REDACTED$` for the rest of the run, PLAY RECAP
+  included, at any length. For a whole dict or list that meant every string
+  and number inside it. `kea_dhcp`'s defaults alone hid the host's name (the
+  config backend's `server_tag`), `memfile`, `3600` and `20`, even the `20` in
+  `2026` or `192.0.2.20`. These options are no longer `no_log`:
+  `kea_dhcp_files`, `kea_dhcp_lease_database`, `kea_dhcp_dhcp4_lease_database`,
+  `kea_dhcp_dhcp6_lease_database`, `kea_dhcp_hosts_databases`,
+  `kea_dhcp_config_backend`, `kea_dhcp_api_auth_clients`, `kea_dhcp_dns` and
+  `bind9_tsig_keys`. ansible-core 2.21 and older never masked them, so their
+  output doesn't change.
+- **The secrets inside them stay out of the output:**
+  - `bind9_tsig_keys`: its `secret` sub-option stays `no_log`, so 2.22 masks
+    only the key secrets.
+  - `kea_dhcp`: "Write Kea configuration files" shows no `--diff` for a config
+    that holds a database password or a TSIG secret (a non-empty `password`,
+    `basic-auth-password` or `secret`). Configs without one keep their diff. On
+    every ansible-core version this also hides the plain-text passwords that
+    `--diff` printed before.
+  - `kea_dhcp`: "Resolve DNS integration settings" is `no_log` when
+    `kea_dhcp_dns` holds a TSIG secret, which `-v` printed before.
+  - The tasks that write API passwords, supporting files and the Kubernetes
+    Secret were already `no_log`.
+- **Still masked on 2.22: `admin` in `stork_server` runs.**
+  `stork_server_admin_bootstrap_password` defaults to `admin` and stays
+  `no_log`. Fixing it changes that default, so it's left for
+  [#40](https://github.com/git-cgallagher/ansible-collection-isc/issues/40).
+- The `argument-specs` check fails a `dict` or `list` option that is `no_log`
+  as a whole. It now checks sub-options too, for that rule and for secrets
+  that aren't `no_log`.
+
 ## 2.2.4 — 2026-11-05
 
 No role behaviour changes.

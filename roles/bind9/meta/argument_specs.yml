@@ -89,7 +89,6 @@ argument_specs:
       bind9_tsig_keys:
         type: list
         elements: dict
-        no_log: true
         description: TSIG keys written to tsig-keys.conf (mode 0640).
         options:
           name:

@@ -70,6 +70,12 @@ kea_dhcp__k8s_ns_labels: >-
       or kea_dhcp_k8s_storage_type == 'hostPath' else {})
      | combine(kea_dhcp_k8s_namespace_labels) }}
 
+# Matches a non-empty secret in a JSON-encoded config: a database `password`,
+# HA's `basic-auth-password`, a TSIG key's `secret`. `*-file` keys hold paths and
+# don't match. Tasks whose --diff or -v output would print such a value use it
+# to hide that output.
+kea_dhcp__secret_key_re: '(?i)"[^"]*(password|secret)":\s*(?!\s|""|null)'
+
 # Config file names (identical for packages and images).
 kea_dhcp__config_files:
   dhcp4: kea-dhcp4.conf

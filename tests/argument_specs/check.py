@@ -6,7 +6,15 @@ For every role under roles/, the "main" entry point must:
 - declare a type that literal (non-templated) defaults satisfy, including
   list elements and choices;
 - mark non-bool options whose name ends in password, token, secret, api_key
-  or private_key no_log.
+  or private_key no_log;
+- never mark a dict or list option no_log as a whole.
+
+The two no_log rules apply to sub-options (options:) too. ansible-core 2.22
+registers every no_log value as a secret and masks it in all later output,
+with no minimum length. For a whole dict or list that is every string and
+number inside it, such as a host name, 20 or memfile. Mark only the secret
+sub-option no_log, or keep the secret out of the output of the task that uses
+it.
 
 Variables starting with "_" or containing "__" are internal and skipped.
 Run from the repo root: python tests/argument_specs/check.py
@@ -50,6 +58,27 @@ def type_ok(value, type_name: str) -> bool:
     return isinstance(value, expected)
 
 
+def check_no_log(role: str, options: dict, prefix: str = "") -> list[str]:
+    """The no_log rules, for each option and, recursively, its sub-options."""
+    errors: list[str] = []
+    for name, opt in sorted(options.items()):
+        opt = opt or {}
+        path = prefix + name
+        type_name = opt.get("type", "str")
+        if type_name in ("dict", "list"):
+            if opt.get("no_log"):
+                errors.append(
+                    f"{role}: {type_name} option '{path}' is no_log as a whole, so ansible-core 2.22 masks "
+                    "every value inside it; mark only its secret sub-option no_log"
+                )
+        # A bool switch such as *_manage_secret holds no secret.
+        elif name.endswith(SECRET_SUFFIXES) and type_name != "bool" and not opt.get("no_log"):
+            errors.append(f"{role}: option '{path}' looks secret but isn't no_log")
+        if opt.get("options"):
+            errors.extend(check_no_log(role, opt["options"], f"{path}."))
+    return errors
+
+
 def check_role(role: pathlib.Path) -> list[str]:
     errors: list[str] = []
     spec_file = role / "meta" / "argument_specs.yml"
@@ -80,9 +109,6 @@ def check_role(role: pathlib.Path) -> list[str]:
             errors.append(f"{role.name}: option '{name}' has no type")
         if opt.get("type") == "list" and not opt.get("elements"):
             errors.append(f"{role.name}: list option '{name}' has no elements")
-        # A bool switch such as *_manage_secret holds no secret.
-        if name.endswith(SECRET_SUFFIXES) and opt.get("type", "str") != "bool" and not opt.get("no_log"):
-            errors.append(f"{role.name}: option '{name}' looks secret but isn't no_log")
         if name not in public or is_templated(public[name]):
             continue
         value = public[name]
@@ -100,6 +126,7 @@ def check_role(role: pathlib.Path) -> list[str]:
         values = value if type_name == "list" else [value]
         if choices and any(v not in choices for v in values if v != ""):
             errors.append(f"{role.name}: default of '{name}' ({value!r}) isn't one of {choices}")
+    errors.extend(check_no_log(role.name, options))
     return errors
 
 
