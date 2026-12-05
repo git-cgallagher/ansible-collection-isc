@@ -61,6 +61,7 @@ mkdir -p .molecule-collections/ansible_collections/git_cgallagher && ln -sfn ../
 ansible-lint && yamllint .          # production profile, must stay at 0
 tests/kea_dhcp/run.sh               # Kea render + kea -t (Docker; amd64 images)
 tests/argument_specs/run.sh         # every role: spec matches defaults, ansible-doc loads, bad input rejected
+.github/ci/ci-green-test.sh         # the release gate, offline: a fake gh, no network or token (needs jq)
 # Molecule runs from the role directory (scenarios live in roles/<role>/molecule/):
 (cd roles/kea_dhcp && molecule test -s default)    # per platform in CI: --platform-name <name>
 (cd roles/kea_dhcp && molecule test -s ha3)        # 3-node HA states + failover
@@ -108,6 +109,8 @@ containing `__` are internal and exempt.
    as shipped: `README.md`, `CHANGELOG.md`, `docs/`, role READMEs. So even a
    typo fix there needs a version bump and publishes a new Galaxy release.
 2. Merge. When `ansible-test` goes green on `main`, **`release.yml`**:
+   - checks that the merge commit passed CI on `main`, `argument-specs`
+     included (the release gate, below);
    - builds the collection;
    - publishes it to Galaxy if that version isn't there (secret
      `GALAXY_API_KEY` in the `galaxy` environment, which only `main` can
@@ -116,7 +119,58 @@ containing `__` are internal and exempt.
      CHANGELOG section) if they're missing.
 3. `release.yml` is idempotent. It also runs **weekly** (Tue 14:00 UTC) and
    on demand (`gh workflow run release.yml`), so a failed or skipped publish
-   heals itself.
+   heals itself. Those runs publish `main`'s head, once the gate has checked it.
+
+**Only a commit that passed CI on main is published** (release gate,
+2026-12-04). Every `release.yml` run, whatever its trigger, starts with the
+`gate` job, which runs `.github/ci/ci-green.sh` before the release job checks
+anything out:
+
+1. It fixes one commit: the CI run's `head_sha` after `ansible-test`, or
+   main's head, resolved once, for the weekly and manual runs. Those take no
+   SHA, so no caller picks the commit.
+2. It requires that commit on main (`compare/<sha>...main` is `identical` or
+   `ahead`).
+3. Every check main's rulesets require must be a job in that commit's
+   **push** runs on main in this repository. They are 23, in two workflows:
+   21 in `ansible-test`, plus `argument specs (stable-2.18)` and
+   `argument specs (stable-2.21)` in `argument-specs`. Each such job must be
+   success, or skipped (`version-bump` runs on pull requests only), and both
+   runs must have concluded success. `release.yml` starts after
+   `ansible-test` only, so the gate waits for `argument-specs` if it is still
+   running; a weekly or manual run that finds main's CI still running waits
+   for all of it. Either waits up to 30 minutes (`--wait 1800`), then fails.
+
+Any error, missing run or red run fails the job with the reason as an
+`::error::`, and nothing is published. The `release` job then checks out,
+publishes and tags exactly the commit the gate printed, and checks the
+checkout against it. The gate job has no environment or secret. Its token is
+`contents: read` plus `actions: read` (to list the runs); the release job's is
+unchanged. The gate script comes from the same commit as the running workflow
+file (`github.sha`), never from the CI run's `head_sha` once main has moved
+on. After a merge, and on every weekly or manual run from main, that is
+main's head, which is also the commit the gate judges.
+
+`.github/ci/ci-green.sh` and `.github/ci/ci-green-test.sh` are byte-for-byte
+copies of git-cgallagher/ansible-collection-aws's, where the gate started
+(its PR #12); keep every copy identical. `ci-green-test.sh` tests the gate
+offline, including the command line `release.yml`'s gate step passes on each
+trigger (`step_args` in the suite), and CI's `lint` job runs it. `step_args`
+passes aws's `--wait 1200`, not this repository's 1800: any wait longer than
+the suite's one-second polls takes the same path. Change `step_args`, in every
+copy, whenever the gate step's flags change.
+
+```bash
+# offline, with a fake gh (needs jq)
+.github/ci/ci-green-test.sh
+# live and read-only, with your gh login: prints the commit a weekly or manual
+# run would publish, or fails with the reason
+.github/ci/ci-green.sh --repo git-cgallagher/ansible-collection-isc --ref refs/heads/main --event schedule
+# what the run after CI does for a given commit
+.github/ci/ci-green.sh --repo git-cgallagher/ansible-collection-isc --ref refs/heads/main \
+  --event workflow_run --sha <40-character sha> --run-event push --run-head-branch main \
+  --run-head-repo git-cgallagher/ansible-collection-isc --run-conclusion success
+```
 
 **A Galaxy version can't be replaced**, only deprecated, so every fix ships
 as a new version. Never push shipped-file changes straight to `main`
@@ -140,7 +194,8 @@ git_cgallagher.isc 1.0.0 was published this way on 2026-10-27.
 - **Every CI job sets `timeout-minutes`** (2026-11-01): GitHub's default is 6 hours, and a
   stalled install or image pull would hold the runner that long. 15 minutes for the quick jobs and
   30 for each `molecule-*` job, several times their slowest green run (7.9 min); `windows-dc`
-  keeps 120 with step limits. A new job needs one too.
+  keeps 120 with step limits. A new job needs one too. `release.yml`'s `gate` job has 40: it
+  takes seconds, but may wait up to 30 minutes for main's CI (Releasing).
 - Role variables are prefixed with the role name (`kea_dhcp_`, `bind9_`,
   `stork_server_`, `stork_agent_`, `stork_repository_`). Internal names:
   `kea_dhcp__*`, `bind9__*` and `_stork_<role>_*`.
@@ -246,6 +301,46 @@ git_cgallagher.isc 1.0.0 was published this way on 2026-10-27.
   commit (its workflows differ from main's): `gh release create` fails with HTTP 403 "Resource not
   accessible by integration". Galaxy still gets the version, but the GitHub release is lost (1.3.1,
   2026-10-28). Wait for the release run to go green before the next merge.
+- **The release gate counts only push runs on main.** A pull request's CI doesn't count. A PR head
+  that came in by merge commit is on main, but its only runs are pull_request runs, so the gate
+  refuses it; the merge commit's own push run is what counts (PR #34's head `31c0448` came in as
+  `f28ffd7`). Manual runs publish main's head only, and a manual run started on any other branch
+  fails at the gate. The Tuesday 13:00 UTC scheduled `ansible-test` run doesn't count either way:
+  the gate's `if:` skips the release run it starts, and a red scheduled run blocks nothing. When a
+  run finds a workflow holding a required check still running, the gate waits up to 30 minutes,
+  then fails. A later release run publishes the commit: the one `ansible-test` starts when it ends
+  green, or, when only `argument-specs` was late, the weekly or a manual one (next gotcha).
+- **A red `argument-specs` on main blocks the release, and re-running it starts none.**
+  `release.yml` starts only after `ansible-test`, so when `argument-specs` failed on a merge, that
+  release run fails at the gate and nothing is published. For `f28ffd7` the gate says "required
+  check 'argument specs (stable-2.21)' concluded failure" (its release run went ahead before the
+  gate; 2.2.3 was already on Galaxy, so it published nothing). Re-running `argument-specs` green
+  triggers no release run: the weekly run (Tue 14:00 UTC) or a manual one publishes main's head.
+- **A new required check must run on push to main**, or every release fails at the gate with "is
+  not a job in any push run". So no PR-only or manual-only workflow (`windows-dc.yml`) and no
+  `paths:` filter for a workflow that holds a required check (`argument-specs.yml` says so too). A
+  job that is skipped on push, as `version-bump` is, is fine. The gate reads today's rules, so add
+  a check to the ruleset only once main's latest push run has that job; until the next merge,
+  weekly and manual runs fail otherwise. A required check in a new workflow needs no change to
+  `release.yml`: the gate finds the workflows through the commit's push runs.
+- **Main's push runs are deleted after 90 days.** Since 2026-10-01 GitHub's Actions retention
+  covers workflow runs and checks too, and 90 days is the most a public repository can keep (this
+  one is set to 90). So about 90 days after the last merge, the weekly run's gate fails every week
+  with "no push run on main" until something merges. Nothing is published, which is correct, but
+  the run is red. Any merge to main gives the gate fresh runs.
+- **A required check whose job was skipped on the push run counts as passing.** That is GitHub's
+  own rule for required checks: a job skipped by its `if:` reports success. `version-bump` is
+  skipped on push by design. So a merged change that skips required jobs on push passes the gate
+  too. Like any merged change that weakens CI, catching it is code review's job, not the gate's.
+- **While the gate waits, a third release trigger cancels the pending run.** A release run holds
+  the `galaxy-release` concurrency group from start to finish, and the gate's wait (up to 30
+  minutes, `--wait 1800`) makes that window longer. GitHub keeps one pending run per group (the
+  default `queue: single`), so a third trigger in that window cancels the pending run and takes
+  its place. Nothing wrong is published, and the next run heals it: the run that took its place,
+  or the weekly one, publishes main's head.
+- **CI-only PRs don't touch `README.md` or `CHANGELOG.md`.** Both ship in the tarball, so
+  `version-bump` would demand a release for them (Releasing, step 1). The release gate went in that
+  way: `.github/` and `AGENTS.md` only, no release.
 - **Every tool version comes from `RUNTIME_IMAGE`** (ansible-runtime's shared dependency model,
   ansible-runtime#8, 2026-11-01). Jobs in the image use it directly; `windows-dc`, `argument-specs`
   (all but the ansible-core it varies) and `release.yml` read the image's
