@@ -17,7 +17,7 @@ all:
       hosts:
         stork: {ansible_host: 192.0.2.20}
       vars:
-        stork_server_version: "2.6.0"
+        stork_server_version: "2.6.1"
         # Install PostgreSQL here and create the role, database and pgcrypto.
         stork_server_db_install_local: true
         stork_server_db_password: "{{ vault_stork_db_password }}"

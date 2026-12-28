@@ -28,7 +28,7 @@ main ones:
 | Variable | Default | Description |
 |---|---|---|
 | `stork_server_deploy_mode` | `package` | `package` or `kubernetes` |
-| `stork_server_version` | `""` | Pin, e.g. `2.6.0` (empty = latest) |
+| `stork_server_version` | `""` | Pin, e.g. `2.6.1`. Empty installs the latest, but never upgrades an installed server ([Upgrading](#upgrading)). |
 | `stork_server_rest_host` / `_port` | `0.0.0.0` / `8080` | REST API and UI listener |
 | `stork_server_tls` | `{}` | `{cert, key, ca}` for HTTPS (and mutual TLS with `ca`) |
 | `stork_server_enable_metrics` | `false` | `/metrics` has **no authentication**; firewall it |
@@ -46,6 +46,24 @@ main ones:
 | `stork_server_k8s_api_validate_certs` / `_ca_path` | `true` / `""` | Verify that URL's certificate (the rotation sends the admin passwords); `_ca_path` for a private CA |
 | `stork_server_k8s_state` | `present` | `absent` removes everything |
 
+## Upgrading
+
+> **Security:** Stork 0.1.0 to 2.6.0 can leak confidential information to
+> anyone who can reach the server's REST port, without a login
+> ([CVE-2026-112196](https://kb.isc.org/docs/cve-2026-112196), High). There is
+> no workaround. Run **2.6.1**, or **2.4.3** on the 2.4 line.
+
+- **Package mode:** set `stork_server_version` to the new version and run the
+  role again; it upgrades the package and restarts the server. With an empty
+  `stork_server_version` the role installs the latest version on a new host
+  but leaves an installed server at the version it has.
+- **Kubernetes mode:** rebuild the image from `docker/Dockerfile.stork-server`
+  with the new `STORK_VERSION`, push it under a new tag and set
+  `stork_server_k8s_image` to it.
+
+The server listens on every interface by default (`stork_server_rest_host`).
+Allow its port only from the Kea hosts and the people who use the UI.
+
 ## Dependencies
 
 `git_cgallagher.isc.stork_repository`, included automatically in package
@@ -59,7 +77,7 @@ mode.
   roles:
     - role: git_cgallagher.isc.stork_server
       vars:
-        stork_server_version: "2.6.0"
+        stork_server_version: "2.6.1"
         stork_server_db_password: "{{ vault_stork_db_password }}"
         stork_server_admin_password: "{{ vault_stork_admin_password }}"
 ```

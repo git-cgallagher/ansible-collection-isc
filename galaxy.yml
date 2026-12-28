@@ -1,6 +1,6 @@
 namespace: git_cgallagher
 name: isc
-version: 2.2.5
+version: 2.2.6
 readme: README.md
 authors:
   - Chris Gallagher (@git-cgallagher)

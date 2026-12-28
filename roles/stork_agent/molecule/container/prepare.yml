@@ -23,6 +23,6 @@
       ansible.builtin.command:
         cmd: >-
           docker build -q -t localhost/stork-agent:molecule
-          --build-arg STORK_VERSION=2.6.0 --build-arg KEA_VERSION=3.0.4
+          --build-arg STORK_VERSION=2.6.1 --build-arg KEA_VERSION=3.0.4
           -f /root/Dockerfile.stork-agent /root
       changed_when: true

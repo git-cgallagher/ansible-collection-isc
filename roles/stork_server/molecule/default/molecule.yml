@@ -49,11 +49,11 @@ provisioner:
         # runners (not reproducible on arm64).
         ansible_become: false
       stork_server:
-        stork_server_version: "2.6.0"
+        stork_server_version: "2.6.1"
         stork_server_db_password: molecule-db-pw
         stork_server_admin_password: "{{ test_admin_password }}"
       kea:
-        stork_agent_version: "2.6.0"
+        stork_agent_version: "2.6.1"
         stork_agent_server_url: http://172.30.20.20:8080
         stork_agent_api_url: http://127.0.0.1:18090   # controller -> published port
         stork_agent_api_password: "{{ test_admin_password }}"

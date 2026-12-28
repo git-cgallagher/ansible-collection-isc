@@ -11,7 +11,7 @@
 #                your Kea role's pod template; see README
 stork_agent_deploy_mode: package
 
-stork_agent_version: ""          # e.g. "2.6.0"; empty = latest in the repo
+stork_agent_version: ""          # e.g. "2.6.1"; empty = latest in the repo
 
 # REQUIRED: where the agent registers.
 stork_agent_server_url: ""

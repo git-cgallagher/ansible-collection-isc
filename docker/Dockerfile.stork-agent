@@ -1,7 +1,7 @@
 # Stork agent image from ISC's Alpine packages (ISC publishes none).
 #   docker buildx build --platform linux/amd64,linux/arm64 \
-#     --build-arg STORK_VERSION=2.6.0 --build-arg KEA_VERSION=3.0.4 \
-#     -t <registry>/stork-agent:2.6.0-kea3.0.4 -f Dockerfile.stork-agent --push .
+#     --build-arg STORK_VERSION=2.6.1 --build-arg KEA_VERSION=3.0.4 \
+#     -t <registry>/stork-agent:2.6.1-kea3.0.4 -f Dockerfile.stork-agent --push .
 #
 # Kea binaries are installed too, ON PURPOSE: the agent identifies a daemon
 # by running `/usr/sbin/kea-dhcp4 -v` from its own filesystem. As a sidecar

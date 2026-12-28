@@ -492,6 +492,9 @@ git_cgallagher.isc 1.0.0 was published this way on 2026-10-27.
   `kea_dhcp_k8s_node_selector: {}` and install binfmt emulation first.
 - **Login is `POST /api/sessions`**, not `/api/users/login`.
 - **RPM versions are `2.6.0.<build>`**, so pin with globs.
+- **Never pin Stork below 2.6.1 (2.4.3 on the 2.4 line)**: CVE-2026-112196 leaks data without a
+  login. The pin is repeated in the examples, READMEs, Dockerfile comments and both Stork Molecule
+  scenarios; grep for the old version when you bump it.
 - **AL2023:** use the EL9 repo, and install `shadow-utils` in an earlier
   transaction.
 - **Alpine:** name each apk key `<repo>@isc-<KEYID>.rsa.pub`.

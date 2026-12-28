@@ -4,7 +4,9 @@
 # kubernetes — Deployment + Service + Secret applied from the control node
 stork_server_deploy_mode: package
 
-# Exact version to pin, e.g. "2.6.0". Empty = latest in the repository.
+# Exact version to pin, e.g. "2.6.1". Empty = latest in the repository.
+# Empty never upgrades an installed server; use 2.6.1+ (or 2.4.3+ on the 2.4
+# line), which fixes CVE-2026-112196.
 stork_server_version: ""
 
 stork_server_rest_host: 0.0.0.0
