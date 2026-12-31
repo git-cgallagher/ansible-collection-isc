@@ -344,8 +344,10 @@ git_cgallagher.isc 1.0.0 was published this way on 2026-10-27.
 - **Every tool version comes from `RUNTIME_IMAGE`** (ansible-runtime's shared dependency model,
   ansible-runtime#8, 2026-11-01). Jobs in the image use it directly; `windows-dc`, `argument-specs`
   (all but the ansible-core it varies) and `release.yml` read the image's
-  `/usr/share/ansible-runtime/constraints.txt` (and `collections.yml`) from that line. No file
-  here pins a version: `.github/ci/requirements.txt` and its Dependabot pip entry are gone. A
+  `/usr/share/ansible-runtime/constraints.txt` from that line; the first two also copy the
+  third-party collections out of the image, never from Galaxy (whose outage in 2026-12 failed
+  `argument-specs`). No file here pins a version:
+  `.github/ci/requirements.txt` and its Dependabot pip entry are gone. A
   new dependency is pinned in ansible-runtime first (its `consumers` job fails until then).
 - **History: every CI `pip install` used `.github/ci/requirements.txt` as constraints** (2026-10-31,
   removed 2026-11-01 for the image's pins). It
