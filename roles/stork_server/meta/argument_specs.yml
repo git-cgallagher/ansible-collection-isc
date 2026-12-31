@@ -14,7 +14,7 @@ argument_specs:
         choices: [package, kubernetes]
       stork_server_version:
         type: str
-        description: Version to pin, e.g. "2.6.0". Empty installs the latest in the repository.
+        description: Version to pin, e.g. "2.6.1". Empty installs the latest in the repository.
       stork_server_rest_host:
         type: str
         description: Address the REST API and UI listen on.

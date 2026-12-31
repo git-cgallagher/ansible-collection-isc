@@ -120,7 +120,7 @@ collections:
     - role: git_cgallagher.isc.stork_agent
       vars:
         stork_agent_deploy_mode: kubernetes
-        stork_agent_image: registry.example/stork-agent:2.6.0-kea3.0.4
+        stork_agent_image: registry.example/stork-agent:2.6.1-kea3.0.4
         stork_agent_server_url: http://stork-server.stork.svc.cluster.local:8080
         stork_agent_server_token: "{{ vault_stork_server_token }}"
         stork_agent_k8s_namespace: kea-dhcp

@@ -47,8 +47,12 @@ jobs:
           [ -n "$image" ] || { echo "::error::RUNTIME_IMAGE not found in ansible-test.yml"; exit 1; }
           docker run --rm "$image" cat /usr/share/ansible-runtime/constraints.txt \
             | grep -vE '^(ansible-core|resolvelib)==' > "$RUNNER_TEMP/constraints.txt"
-          docker run --rm "$image" cat /usr/share/ansible-runtime/collections.yml > "$RUNNER_TEMP/collections.yml"
           minor="${ANSIBLE_BRANCH#stable-}"
           pip install -c "$RUNNER_TEMP/constraints.txt" "ansible-core~=${minor}.0" PyYAML
-          ansible-galaxy collection install -r "$RUNNER_TEMP/collections.yml"
+          # The collections come out of the image too, never from Galaxy, so a Galaxy outage
+          # can't fail this required check.
+          mkdir -p ~/.ansible/collections
+          docker run --rm "$image" sh -c 'tar -C "$(python -c "import sysconfig; print(sysconfig.get_path(\"purelib\"))")" -c ansible_collections' \
+            | tar -x -C ~/.ansible/collections
+          ansible-galaxy collection list
       - run: tests/argument_specs/run.sh

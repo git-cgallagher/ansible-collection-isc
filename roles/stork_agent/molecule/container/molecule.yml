@@ -41,7 +41,7 @@ provisioner:
         # amd64 AL2023 image's "PAM account management error" on GitHub runners.
         ansible_become: false
       stork_server:
-        stork_server_version: "2.6.0"
+        stork_server_version: "2.6.1"
         stork_server_db_password: molecule-db-pw
         stork_server_admin_password: "{{ test_admin_password }}"
       kea:

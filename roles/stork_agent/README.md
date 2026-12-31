@@ -82,7 +82,7 @@ mode.
   roles:
     - role: git_cgallagher.isc.stork_agent
       vars:
-        stork_agent_version: "2.6.0"
+        stork_agent_version: "2.6.1"
         stork_agent_server_url: http://stork.example.internal:8080
         stork_agent_api_password: "{{ vault_stork_admin_password }}"
 ```

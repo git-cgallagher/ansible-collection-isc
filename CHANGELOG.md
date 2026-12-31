@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.2.6 — 2026-12-28
+
+Security: use Stork 2.6.1. No role behaviour changes.
+
+- **Stork 0.1.0 to 2.6.0 can leak confidential information without a login**
+  ([CVE-2026-112196](https://kb.isc.org/docs/cve-2026-112196), High; fixed in
+  2.6.1 and 2.4.3, no workaround). The examples, the READMEs, the Dockerfiles'
+  build commands and the Molecule scenarios pinned 2.6.0. They now use 2.6.1.
+- **Updating this collection doesn't upgrade a running server.** Set
+  `stork_server_version: "2.6.1"` (or `"2.4.3"`) and run `stork_server` again.
+  With an empty `stork_server_version` the role leaves an installed server at
+  its version. In Kubernetes mode, rebuild the image and set
+  `stork_server_k8s_image`. The `stork_server` README has a new "Upgrading"
+  section.
+
 ## 2.2.5 — 2026-12-03
 
 Fix for ansible-core 2.22, which masked ordinary values in the output of

@@ -1,6 +1,6 @@
 # Stork server image from ISC's Alpine packages (ISC publishes none).
 #   docker buildx build --platform linux/amd64,linux/arm64 \
-#     --build-arg STORK_VERSION=2.6.0 -t <registry>/stork-server:2.6.0 \
+#     --build-arg STORK_VERSION=2.6.1 -t <registry>/stork-server:2.6.1 \
 #     -f Dockerfile.stork-server --push .
 ARG ALPINE_VERSION=3.22
 FROM alpine:${ALPINE_VERSION}

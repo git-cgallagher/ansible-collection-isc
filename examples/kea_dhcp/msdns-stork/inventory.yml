@@ -84,6 +84,6 @@ all:
               option-data: [{name: routers, data: 192.0.2.1}]
         # Stork agent (play 3). The server URL is where the AGENTS reach the
         # server; the token is read from its API from the control node.
-        stork_agent_version: "2.6.0"
+        stork_agent_version: "2.6.1"
         stork_agent_server_url: http://stork.corp.example.com:8080
         stork_agent_api_password: "{{ vault_stork_admin_password }}"

@@ -344,8 +344,10 @@ git_cgallagher.isc 1.0.0 was published this way on 2026-10-27.
 - **Every tool version comes from `RUNTIME_IMAGE`** (ansible-runtime's shared dependency model,
   ansible-runtime#8, 2026-11-01). Jobs in the image use it directly; `windows-dc`, `argument-specs`
   (all but the ansible-core it varies) and `release.yml` read the image's
-  `/usr/share/ansible-runtime/constraints.txt` (and `collections.yml`) from that line. No file
-  here pins a version: `.github/ci/requirements.txt` and its Dependabot pip entry are gone. A
+  `/usr/share/ansible-runtime/constraints.txt` from that line; the first two also copy the
+  third-party collections out of the image, never from Galaxy (whose outage in 2026-12 failed
+  `argument-specs`). No file here pins a version:
+  `.github/ci/requirements.txt` and its Dependabot pip entry are gone. A
   new dependency is pinned in ansible-runtime first (its `consumers` job fails until then).
 - **History: every CI `pip install` used `.github/ci/requirements.txt` as constraints** (2026-10-31,
   removed 2026-11-01 for the image's pins). It
@@ -492,6 +494,9 @@ git_cgallagher.isc 1.0.0 was published this way on 2026-10-27.
   `kea_dhcp_k8s_node_selector: {}` and install binfmt emulation first.
 - **Login is `POST /api/sessions`**, not `/api/users/login`.
 - **RPM versions are `2.6.0.<build>`**, so pin with globs.
+- **Never pin Stork below 2.6.1 (2.4.3 on the 2.4 line)**: CVE-2026-112196 leaks data without a
+  login. The pin is repeated in the examples, READMEs, Dockerfile comments and both Stork Molecule
+  scenarios; grep for the old version when you bump it.
 - **AL2023:** use the EL9 repo, and install `shadow-utils` in an earlier
   transaction.
 - **Alpine:** name each apk key `<repo>@isc-<KEYID>.rsa.pub`.

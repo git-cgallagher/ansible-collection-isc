@@ -14,7 +14,7 @@ argument_specs:
         choices: [package, container, kubernetes]
       stork_agent_version:
         type: str
-        description: Package version to pin, e.g. "2.6.0". Empty installs the latest.
+        description: Package version to pin, e.g. "2.6.1". Empty installs the latest.
       stork_agent_server_url:
         type: str
         description: Stork server URL the agent registers with. Required.

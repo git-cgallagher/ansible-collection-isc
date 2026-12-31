@@ -8,8 +8,8 @@ cited inline.
 
 | Component | Line | Status |
 |---|---|---|
-| Stork | **2.6.0** | Stable (even minor), released 2026-10-09, in the `stork` repo |
-| Stork | 2.4.x | Previous stable; the first with direct Kea API support (no Control Agent) |
+| Stork | **2.6.1** | Stable (even minor), in the `stork` repo. Fixes [CVE-2026-112196](https://kb.isc.org/docs/cve-2026-112196) (announced 2026-12-09), which affects 0.1.0 to 2.6.0 |
+| Stork | 2.4.x | Previous stable; needs 2.4.3 or later for the same fix. The first with direct Kea API support (no Control Agent) |
 | Stork | 2.5.x | Development (odd minor), in the `stork-dev` repo; not for production |
 | Kea | 3.0 (LTS) / 3.2 (stable) | Both work. **Verified:** Stork 2.6.0 monitors Kea 3.0.4 and 3.2.1. |
 
@@ -28,8 +28,8 @@ directly
   (aarch64, Stork 2.6.0). **`shadow-utils` must be installed in an earlier
   transaction:** the `%pre` scriptlets call `groupadd`/`useradd` and abort
   without it.
-- **RPM version** strings are `2.6.0.<build>`, so pins must be globs:
-  `-2.6.0*` for dnf, `=2.6.0*` for apt, `~2.6.0` for apk.
+- **RPM version** strings are `2.6.1.<build>`, so pins must be globs:
+  `-2.6.1*` for dnf, `=2.6.1*` for apt, `~2.6.1` for apk.
 - **Alpine:** each repo signs its index with its own RSA key, saved as
   `<repo>@isc-<KEYID>.rsa.pub`. apk picks the key by **file name**, so any
   other name gives "UNTRUSTED signature". The generic `/rsa.key` URL serves the
